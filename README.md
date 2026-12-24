@@ -29,7 +29,7 @@ Click it for a card with the battery and your DPI stages. Right click opens the 
 
 <img src="docs/card.png" width="322" alt="The card: battery, days left, DPI stages">
 
-These mice switch themselves off after a minute or so without movement to save battery. Gryzoń leaves it that way. It asks the USB receiver whether the mouse is awake, which the mouse does not notice, and reads the battery when the mouse wakes, when something changes, and every five minutes while you use it. While the mouse sleeps, the bar keeps the last level.
+These mice switch themselves off when they lie still, to save battery. Mine came set to 10 seconds. You choose the time, from 10 seconds to 4 minutes, and the bar never keeps the mouse awake. It asks the USB receiver whether the mouse is awake, which the mouse does not notice, and reads the battery when the mouse wakes, when something changes, and every five minutes while you use it. While the mouse sleeps, the bar keeps the last level.
 
 ## Install
 

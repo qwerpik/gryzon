@@ -299,7 +299,10 @@ impl<L: Link> Mouse<L> {
         let flag = |i: usize| unpair(&adv[i..]).filter(|v| *v < 2).map(|v| v == 1);
         s.debounce = unpair(&adv);
         s.motion_sync = flag(2);
-        s.sleep = unpair(&adv[4..]).map(|v| u32::from(v) * 10);
+        s.sleep = match unpair(&self.read::<2>(addr::RADIO_SLEEP)?) {
+            Some(seconds) => Some(u32::from(seconds)),
+            None => unpair(&adv[4..]).map(|v| u32::from(v) * 10),
+        };
         s.angle_snap = flag(6);
         s.ripple = flag(8);
         s.sensor_mode = unpair(&self.read::<2>(addr::SENSOR_MODE)?).filter(|m| *m < 4);
@@ -415,6 +418,12 @@ impl<L: Link> Mouse<L> {
             Change::Sleep(s) if proto::SLEEP_SECONDS.contains(s) => {
                 let tens = (s / 10) as u8;
                 self.set_pair(addr::SLEEP, tens)?;
+                // The radio has its own time too, 10 s from the factory, which is when the mouse
+                // really drops off.
+                if unpair(&self.read::<2>(addr::RADIO_SLEEP)?).is_some() {
+                    let seconds = u8::try_from(*s).unwrap_or(u8::MAX);
+                    self.write(addr::RADIO_SLEEP, &pair(seconds))?;
+                }
                 // The sensor has a sleep timer of its own. Unless it is switched to this time,
                 // the pointer stops sooner than the mouse sleeps.
                 let raw = self.read::<4>(addr::SENSOR_SLEEP)?;
@@ -424,7 +433,7 @@ impl<L: Link> Mouse<L> {
                 let ([a, b], [c, d]) = (pair(1), pair(tens));
                 self.write(addr::SENSOR_SLEEP, &[a, b, c, d])
             }
-            Change::Sleep(_) => bad("sleep must be 30, 60, 120, 180, 300, 1200, 1500 or 1800 s"),
+            Change::Sleep(_) => bad("sleep must be 10, 30, 60, 120, 180 or 240 s"),
             Change::SensorMode(m) if *m < 3 => self.set_pair(addr::SENSOR_MODE, *m),
             Change::SensorMode(_) => bad("no such sensor mode"),
             Change::Rotation(deg) if (-30..=30).contains(deg) => {
@@ -602,7 +611,7 @@ pub mod tests {
         assert_eq!((s.stage_count, s.active_stage), (4, 2));
         assert_eq!(
             (s.lift_off, s.debounce, s.sleep),
-            (Some(12), Some(1), Some(60))
+            (Some(12), Some(1), Some(10))
         );
         assert_eq!(
             (s.motion_sync, s.angle_snap, s.ripple),
@@ -630,7 +639,11 @@ pub mod tests {
             (Change::LiftOff(7), vec![(0x0A, vec![1, 0x54])]),
             (
                 Change::Sleep(120),
-                vec![(0xAD, vec![12, 0x49]), (0xB5, vec![1, 0x54, 12, 0x49])],
+                vec![
+                    (0xAD, vec![12, 0x49]),
+                    (0xBB, vec![120, 0xDD]),
+                    (0xB5, vec![1, 0x54, 12, 0x49]),
+                ],
             ),
             (Change::SensorMode(1), vec![(0xB9, vec![1, 0x54])]),
             (

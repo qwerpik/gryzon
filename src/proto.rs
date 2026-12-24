@@ -40,6 +40,8 @@ pub mod addr {
     /// Whether the sensor uses the time below or one of its own, then that time.
     pub const SENSOR_SLEEP: u16 = 0xB5;
     pub const SENSOR_MODE: u16 = 0xB9;
+    /// Seconds without movement until the radio goes quiet. ATK HUB does not show it.
+    pub const RADIO_SLEEP: u16 = 0xBB;
     pub const ROTATION: u16 = 0xBD;
     pub const SHORTCUTS: u16 = 0x100;
     pub const DPI_WIDE: u16 = 0x1B00;
@@ -58,7 +60,8 @@ pub const POLLING: [(u8, u32); 7] = [
     (0x20, 4000),
     (0x40, 8000),
 ];
-pub const SLEEP_SECONDS: [u32; 8] = [30, 60, 120, 180, 300, 1200, 1500, 1800];
+/// The radio time is one byte of seconds, so nothing beyond 255 is real.
+pub const SLEEP_SECONDS: [u32; 6] = [10, 30, 60, 120, 180, 240];
 pub const DEBOUNCE_MS: [u8; 7] = [0, 1, 2, 4, 8, 15, 20];
 pub const MAX_STAGES: usize = 8;
 pub const BUTTONS: usize = 6;
