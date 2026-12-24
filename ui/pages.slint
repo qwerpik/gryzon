@@ -1,0 +1,834 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme, Motion, Springs, Icons } from "theme.slint";
+import {
+    Shapes, Label, Headline, Card, CardTitle, Badge, IconButton, Button, Group, Switch, SwitchRow,
+    Slider, MouseArt
+} from "parts.slint";
+import { App, Names, Connection } from "state.slint";
+
+// Slides and fades in, then scrolls.
+component Page inherits Rectangle {
+    in property <string> title;
+    property <float> arrived: 0;
+    animate arrived { duration: Motion.normal; easing: Springs.effects; }
+    init => { arrived = 1; }
+    opacity: arrived;
+    sv := ScrollView {
+        y: (1 - root.arrived) * 24px;
+        width: 100%;
+        height: 100%;
+        content-width: self.visible-width;
+        VerticalLayout {
+            padding-left: 8px;
+            padding-right: 28px;
+            padding-top: 24px;
+            padding-bottom: 28px;
+            spacing: 14px;
+            alignment: start;
+            if root.title != "": HorizontalLayout {
+                padding-left: 6px;
+                padding-bottom: 6px;
+                Headline { text: root.title; horizontal-stretch: 1; }
+            }
+            @children
+        }
+    }
+}
+
+component Chip inherits Rectangle {
+    in property <image> icon;
+    in property <string> text;
+    in property <color> fill: Theme.surface;
+    in property <color> ink: Theme.on-surface;
+    height: 34px;
+    border-radius: 17px;
+    background: fill;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 16px;
+        spacing: 8px;
+        VerticalLayout { alignment: center; Image { source: icon; width: 18px; height: 18px; colorize: ink; } }
+        Label { text: root.text; font-size: 13px; font-weight: 700; color: ink; vertical-alignment: center; }
+    }
+}
+
+component BatteryRing inherits Rectangle {
+    property <bool> there;
+    init => { there = true; }
+    property <float> level: there ? max(0, App.percent) / 100 : 0;
+    property <float> wave: there ? 1 : 0;
+    property <float> phase: 0;
+    property <bool> low: App.percent <= 20 && !App.charging;
+    property <color> ink: low ? Theme.error : Theme.primary;
+    animate level { duration: Motion.slow * 1.6; easing: Springs.effects; }
+    animate wave { duration: Motion.slow * 2; easing: Springs.spatial; }
+    // Only moves while there is current flowing.
+    Timer {
+        interval: 50ms;
+        running: App.charging && !Motion.reduce;
+        triggered => { root.phase = mod(root.phase + 0.012, 1); }
+    }
+    Path {
+        width: 100%; height: 100%;
+        viewbox-width: 200; viewbox-height: 200;
+        stroke: root.ink;
+        stroke-width: 13px;
+        opacity: 0.22;
+        stroke-line-cap: round;
+        commands: root.level < 0.93 ? Shapes.ring(root.level + 0.035, 0.965, 0, 0) : "";
+    }
+    Path {
+        width: 100%; height: 100%;
+        viewbox-width: 200; viewbox-height: 200;
+        stroke: root.ink;
+        stroke-width: 13px;
+        stroke-line-cap: round;
+        commands: Shapes.ring(0, max(0.004, root.level), root.wave, root.phase);
+    }
+    VerticalLayout {
+        alignment: center;
+        HorizontalLayout {
+            alignment: center;
+            Text {
+                text: App.percent < 0 ? "?" : App.percent;
+                font-size: 76px;
+                font-weight: 900;
+                letter-spacing: -3px;
+                color: Theme.on-primary-container;
+            }
+            if App.percent >= 0: VerticalLayout {
+                padding-top: 16px;
+                alignment: start;
+                Text { text: "%"; font-size: 28px; font-weight: 800; color: Theme.on-primary-container; opacity: 0.8; }
+            }
+        }
+    }
+}
+
+export component HomePage inherits Page {
+    Card {
+        background: Theme.primary-container;
+        border-radius: 40px;
+        height: 300px;
+        clip: true;
+        Path { // a big soft shape behind the mouse
+            x: parent.width - 300px;
+            y: 0px;
+            width: 300px; height: 300px;
+            viewbox-width: 200; viewbox-height: 200;
+            commands: Shapes.cookie(9, 0.06, 0.02);
+            fill: Theme.on-primary-container.with-alpha(0.10);
+        }
+        HorizontalLayout {
+            padding: 32px;
+            padding-right: 0px;
+            spacing: 36px;
+            VerticalLayout {
+                alignment: center;
+                BatteryRing { width: 232px; height: 232px; }
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 12px;
+                horizontal-stretch: 1;
+                Text {
+                    text: App.model;
+                    font-size: 30px;
+                    font-weight: 800;
+                    wrap: word-wrap;
+                    color: Theme.on-primary-container;
+                }
+                Text {
+                    text: App.charging ? @tr("Charging")
+                        : App.estimate != "" ? @tr("About {} left at your pace", App.estimate)
+                        : @tr("Learning how fast your battery drains");
+                    font-size: 15px;
+                    font-weight: 500;
+                    wrap: word-wrap;
+                    color: Theme.on-primary-container;
+                    opacity: 0.85;
+                }
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 8px;
+                    padding-top: 6px;
+                    Chip {
+                        icon: App.charging ? Icons.bolt : App.online ? Icons.check : Icons.bedtime;
+                        text: App.charging ? @tr("Plugged in") : App.online ? @tr("Awake") : @tr("Asleep");
+                        fill: App.online ? Theme.tertiary-container : Theme.surface;
+                        ink: App.online ? Theme.on-tertiary-container : Theme.on-surface;
+                    }
+                    if App.volts != "": Chip { icon: Icons.battery-full; text: App.volts; }
+                }
+            }
+            Rectangle {
+                width: 268px;
+                MouseArt {
+                    x: (parent.width - self.width) / 2 - 16px;
+                    y: 6px;
+                    width: 156px;
+                    body: Theme.surface-container-high;
+                    part: Theme.surface-container-highest;
+                    line: Theme.primary;
+                    highlight: -1;
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 14px;
+        if App.stage-labels.length > 0: Card {
+            horizontal-stretch: 1;
+            preferred-width: 0px;
+            VerticalLayout {
+                padding: 20px;
+                spacing: 16px;
+                CardTitle { icon: Icons.target; points: 6; title: @tr("DPI"); note: @tr("How far the pointer goes"); }
+                Group {
+                    name: "DPI";
+                    options: App.stage-labels;
+                    selected: App.active-stage;
+                    picked(i) => { App.set-stage(i); }
+                }
+            }
+        }
+        if App.polling >= 0: Card {
+            horizontal-stretch: 1;
+            preferred-width: 0px;
+            VerticalLayout {
+                padding: 20px;
+                spacing: 16px;
+                CardTitle { icon: Icons.speed; points: 10; title: @tr("Polling rate"); note: @tr("Reports per second. More uses more battery"); }
+                Group {
+                    name: @tr("Polling rate");
+                    options: App.polling-options;
+                    selected: App.polling;
+                    picked(i) => { App.set-polling(i); }
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 14px;
+        if App.sleep >= 0: Card {
+            horizontal-stretch: 1;
+            preferred-width: 0px;
+            VerticalLayout {
+                padding: 20px;
+                spacing: 16px;
+                CardTitle { icon: Icons.bedtime; points: 5; title: @tr("Sleep after"); note: @tr("The mouse switches off on its own to save battery"); }
+                Group {
+                    name: @tr("Sleep after");
+                    options: App.sleep-options;
+                    selected: App.sleep;
+                    picked(i) => { App.set-sleep(i); }
+                }
+            }
+        }
+        Card {
+            horizontal-stretch: 1;
+            preferred-width: 0px;
+            VerticalLayout {
+                padding: 20px;
+                spacing: 12px;
+                CardTitle {
+                    icon: Icons.battery-full;
+                    points: 12;
+                    title: @tr("Battery so far");
+                    note: App.chart-span != "" ? @tr("Last {}", App.chart-span) : @tr("The chart fills in as you use the mouse");
+                }
+                chart := Rectangle {
+                    property <float> ratio: 100 * self.width / max(1px, self.height);
+                    height: 56px;
+                    vertical-stretch: 1;
+                    clip: true;
+                    border-radius: 14px;
+                    background: Theme.surface-container-high;
+                    Path {
+                        width: 100%; height: 100%;
+                        viewbox-width: chart.ratio; viewbox-height: 100;
+                        commands: Shapes.chart(App.chart, chart.ratio, true);
+                        fill: Theme.primary.with-alpha(0.25);
+                    }
+                    Path {
+                        width: 100%; height: 100%;
+                        viewbox-width: chart.ratio; viewbox-height: 100;
+                        commands: Shapes.chart(App.chart, chart.ratio, false);
+                        stroke: Theme.primary;
+                        stroke-width: 3px;
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component DpiPage inherits Page {
+    title: @tr("DPI");
+    if App.stages.length == 0: Card {
+        HorizontalLayout {
+            padding: 24px;
+            Label { text: @tr("This sensor stores DPI in a way Gryzoń cannot read yet."); wrap: word-wrap; }
+        }
+    }
+    if App.stages.length > 0: Card {
+        VerticalLayout {
+            padding: 20px;
+            CardTitle {
+                icon: Icons.target;
+                points: 6;
+                title: @tr("Number of stages");
+                note: @tr("The DPI button steps through them");
+                VerticalLayout {
+                    alignment: center;
+                    HorizontalLayout {
+                        spacing: 12px;
+                        IconButton {
+                            icon: Icons.remove;
+                            tooltip: @tr("Remove a stage");
+                            enabled: App.stages.length > 1;
+                            clicked => { App.set-count(App.stages.length - 1); }
+                        }
+                        Text {
+                            width: 28px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            text: App.stages.length;
+                            font-size: 24px;
+                            font-weight: 800;
+                            color: Theme.on-surface;
+                        }
+                        IconButton {
+                            icon: Icons.add;
+                            tooltip: @tr("Add a stage");
+                            enabled: App.stages.length < 8;
+                            clicked => { App.set-count(App.stages.length + 1); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    for stage[i] in App.stages: card := Card {
+        property <bool> on: i == App.active-stage;
+        background: on ? Theme.primary-container : Theme.surface-container;
+        border-radius: on ? 40px : 24px;
+        animate background { duration: Motion.effect; }
+        animate border-radius { duration: Motion.normal; easing: Springs.spatial; }
+        HorizontalLayout {
+            padding: 16px;
+            padding-left: 18px;
+            padding-right: 20px;
+            spacing: 18px;
+            VerticalLayout {
+                alignment: center;
+                Badge {
+                    size: 52px;
+                    text: i + 1;
+                    points: 8;
+                    depth: card.on ? 0.1 : 0.0;
+                    turn: card.on ? 0.0625 : 0;
+                    animate depth, turn { duration: Motion.slow; easing: Springs.spatial; }
+                    fill: card.on ? Theme.primary : Theme.secondary-container;
+                    ink: card.on ? Theme.on-primary : Theme.on-secondary-container;
+                    accessible-role: AccessibleRole.button;
+                    accessible-label: @tr("Use stage {}", i + 1);
+                    accessible-checked: card.on;
+                    accessible-action-default => { App.set-stage(i); }
+                    TouchArea { mouse-cursor: pointer; clicked => { App.set-stage(i); } }
+                }
+            }
+            Text {
+                width: 128px;
+                vertical-alignment: center;
+                text: slider.dragging ? App.dpi-text(slider.shown) : stage.label;
+                font-size: stage.label.character-count > 6 ? 18px : 30px;
+                font-weight: 800;
+                color: card.on ? Theme.on-primary-container : Theme.on-surface;
+            }
+            VerticalLayout {
+                alignment: center;
+                IconButton { icon: Icons.remove; tooltip: @tr("Lower"); fill: card.on ? Theme.primary.with-alpha(0.22) : Theme.secondary-container; tint: card.on ? Theme.on-primary-container : Theme.on-secondary-container; clicked => { App.nudge-dpi(i, -1); } }
+            }
+            slider := Slider {
+                horizontal-stretch: 1;
+                name: @tr("Stage {}", i + 1);
+                text: stage.label;
+                value: stage.pos;
+                strong: card.on;
+                track: card.on ? Theme.on-primary-container.with-alpha(0.16) : Theme.secondary-container;
+                released(v) => { App.set-dpi(i, v); }
+                step(d) => { App.nudge-dpi(i, d); }
+            }
+            VerticalLayout {
+                alignment: center;
+                IconButton { icon: Icons.add; tooltip: @tr("Higher"); fill: card.on ? Theme.primary.with-alpha(0.22) : Theme.secondary-container; tint: card.on ? Theme.on-primary-container : Theme.on-secondary-container; clicked => { App.nudge-dpi(i, 1); } }
+            }
+        }
+    }
+}
+
+component ModeTile inherits Rectangle {
+    in property <string> title;
+    in property <string> note;
+    in property <int> bars;
+    in property <bool> on;
+    callback clicked();
+    horizontal-stretch: 1;
+    min-width: 180px;
+    preferred-width: 180px;
+    height: 148px;
+    border-radius: on ? 44px : ta.pressed ? 16px : 24px;
+    background: on ? Theme.primary : Theme.surface-container-high;
+    animate border-radius { duration: Motion.normal; easing: Springs.spatial; }
+    animate background { duration: Motion.effect; }
+    property <color> ink: on ? Theme.on-primary : Theme.on-surface;
+    accessible-role: radio-button;
+    accessible-label: title;
+    accessible-checked: on;
+    accessible-action-default => { clicked(); }
+    Rectangle { border-radius: parent.border-radius; background: ink; opacity: ta.has-hover ? 0.06 : 0; }
+    VerticalLayout {
+        padding: 22px;
+        spacing: 6px;
+        HorizontalLayout {
+            height: 30px;
+            alignment: start;
+            spacing: 5px;
+            for i in 3: VerticalLayout {
+                alignment: end;
+                Rectangle {
+                    width: 9px;
+                    height: (12 + i * 8) * 1px;
+                    border-radius: 4.5px;
+                    background: ink;
+                    opacity: i < bars ? 1 : 0.25;
+                }
+            }
+        }
+        Text { text: title; font-size: 18px; font-weight: 800; color: ink; }
+        Text { text: note; font-size: 13px; font-weight: 500; color: ink; opacity: 0.85; wrap: word-wrap; vertical-stretch: 1; }
+    }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component SensorPage inherits Page {
+    title: @tr("Sensor");
+    if App.sensor-mode >= 0: HorizontalLayout {
+        spacing: 10px;
+        ModeTile {
+            title: @tr("Basic");
+            note: @tr("Longest battery life");
+            bars: 1;
+            on: App.sensor-mode == 0;
+            clicked => { App.set-sensor-mode(0); }
+        }
+        ModeTile {
+            title: @tr("Competitive");
+            note: @tr("Faster scanning, shorter battery life");
+            bars: 2;
+            on: App.sensor-mode == 1;
+            clicked => { App.set-sensor-mode(1); }
+        }
+        ModeTile {
+            title: @tr("Maximum");
+            note: @tr("Fastest scanning, drains the battery several times faster");
+            bars: 3;
+            on: App.sensor-mode == 2;
+            clicked => { App.set-sensor-mode(2); }
+        }
+    }
+    HorizontalLayout {
+        spacing: 14px;
+        if App.lift >= 0: Card {
+            horizontal-stretch: 1;
+            min-width: 300px;
+            preferred-width: 300px;
+            VerticalLayout {
+                padding: 20px;
+                spacing: 14px;
+                CardTitle {
+                    icon: Icons.straighten;
+                    points: 4;
+                    title: @tr("Lift-off distance");
+                    note: @tr("Tracking stops above this height");
+                    Text {
+                        text: App.lift-options[lift.dragging ? round(lift.shown * (App.lift-options.length - 1)) : App.lift];
+                        font-size: 22px;
+                        font-weight: 800;
+                        color: Theme.primary;
+                        vertical-alignment: center;
+                    }
+                }
+                lift := Slider {
+                    name: @tr("Lift-off distance");
+                    text: App.lift-options[App.lift];
+                    stops: App.lift-options.length;
+                    value: App.lift / max(1, App.lift-options.length - 1);
+                    released(v) => { App.set-lift(round(v * (App.lift-options.length - 1))); }
+                    step(d) => { App.set-lift(clamp(App.lift + d, 0, App.lift-options.length - 1)); }
+                }
+            }
+        }
+        if App.has-rotation: Card {
+            horizontal-stretch: 1;
+            min-width: 300px;
+            preferred-width: 300px;
+            VerticalLayout {
+                padding: 20px;
+                spacing: 14px;
+                CardTitle {
+                    icon: Icons.rotate-right;
+                    points: 7;
+                    title: @tr("Rotation");
+                    note: @tr("Evens out a hand held at an angle");
+                    Text {
+                        text: (turn.dragging ? round(turn.shown * 60) - 30 : App.rotation) + "°";
+                        font-size: 22px;
+                        font-weight: 800;
+                        color: Theme.primary;
+                        vertical-alignment: center;
+                    }
+                }
+                turn := Slider {
+                    name: @tr("Rotation");
+                    text: App.rotation + "°";
+                    centered: true;
+                    stops: 61;
+                    value: (App.rotation + 30) / 60;
+                    released(v) => { App.set-rotation(round(v * 60) - 30); }
+                    step(d) => { App.set-rotation(clamp(App.rotation + d, -30, 30)); }
+                }
+            }
+        }
+    }
+    if App.debounce >= 0: Card {
+        VerticalLayout {
+            padding: 20px;
+            spacing: 16px;
+            CardTitle { icon: Icons.timer; points: 9; title: @tr("Debounce"); note: @tr("Raise it if one click sometimes counts as two"); }
+            Group {
+                name: @tr("Debounce");
+                options: App.debounce-options;
+                selected: App.debounce;
+                picked(i) => { App.set-debounce(i); }
+            }
+        }
+    }
+    if App.motion-sync >= 0: SwitchRow {
+        icon: Icons.sync;
+        title: @tr("Motion sync");
+        note: @tr("Lines sensor readings up with USB reports for steadier tracking");
+        checked: App.motion-sync == 1;
+        toggled(on) => { App.set-motion-sync(on); }
+    }
+    if App.ripple >= 0: SwitchRow {
+        icon: Icons.waves;
+        title: @tr("Ripple control");
+        note: @tr("Smooths jitter at high DPI and adds a little delay");
+        checked: App.ripple == 1;
+        toggled(on) => { App.set-ripple(on); }
+    }
+    if App.angle-snap >= 0: SwitchRow {
+        icon: Icons.straighten;
+        title: @tr("Angle snapping");
+        note: @tr("Pulls nearly straight lines straight. Usually off for games");
+        checked: App.angle-snap == 1;
+        toggled(on) => { App.set-angle-snap(on); }
+    }
+}
+
+export component ButtonsPage inherits Page {
+    title: @tr("Buttons");
+    in-out property <int> hovered: -1;
+    callback pick(int);
+    HorizontalLayout {
+        spacing: 14px;
+        Card {
+            width: 290px;
+            background: Theme.surface-container-low;
+            MouseArt { width: 236px; numbers: true; highlight: root.hovered; }
+        }
+        VerticalLayout {
+            spacing: 6px;
+            horizontal-stretch: 1;
+            for id[i] in App.buttons: row := Rectangle {
+                property <bool> first: i == 0;
+                property <bool> last: i == App.buttons.length - 1;
+                height: 68px;
+                border-top-left-radius: first ? 28px : 10px;
+                border-top-right-radius: first ? 28px : 10px;
+                border-bottom-left-radius: last ? 28px : 10px;
+                border-bottom-right-radius: last ? 28px : 10px;
+                background: ta.has-hover ? Theme.surface-container-high : Theme.surface-container;
+                animate background { duration: Motion.effect; }
+                accessible-role: AccessibleRole.button;
+                accessible-label: Names.button(i) + ": " + Names.action(id);
+                accessible-action-default => { root.pick(i); }
+                ta := TouchArea {
+                    mouse-cursor: pointer;
+                    changed has-hover => {
+                        if self.has-hover { root.hovered = i; }
+                        else if root.hovered == i { root.hovered = -1; }
+                    }
+                    clicked => { root.pick(i); }
+                }
+                HorizontalLayout {
+                    padding-left: 18px;
+                    padding-right: 14px;
+                    spacing: 16px;
+                    VerticalLayout {
+                        alignment: center;
+                        Badge {
+                            size: 38px;
+                            text: i + 1;
+                            fill: Theme.tertiary-container;
+                            ink: Theme.on-tertiary-container;
+                            depth: ta.has-hover ? 0.1 : 0;
+                            animate depth { duration: Motion.normal; easing: Springs.spatial; }
+                        }
+                    }
+                    Label { text: Names.button(i); font-size: 16px; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            height: 40px;
+                            border-radius: 20px;
+                            background: Theme.secondary-container;
+                            HorizontalLayout {
+                                padding-left: 18px;
+                                padding-right: 10px;
+                                spacing: 6px;
+                                Label { text: Names.action(id); font-weight: 700; color: Theme.on-secondary-container; vertical-alignment: center; }
+                                VerticalLayout {
+                                    alignment: center;
+                                    Image { source: Icons.expand-more; width: 20px; height: 20px; colorize: Theme.on-secondary-container; }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            HorizontalLayout {
+                padding-top: 10px;
+                alignment: end;
+                Button { icon: Icons.restart-alt; text: @tr("Back to normal"); clicked => { App.reset-buttons(); } }
+            }
+        }
+    }
+}
+
+export component ActionPicker inherits Rectangle {
+    in property <int> button;
+    in property <string> current;
+    callback close();
+    callback chosen(string);
+    background: Theme.scrim.with-alpha(0.5 * shown);
+    property <float> shown: 0;
+    animate shown { duration: Motion.normal; easing: Springs.effects; }
+    init => { shown = 1; fs.focus(); }
+    fs := FocusScope {
+        key-pressed(e) => { if e.text == Key.Escape { root.close(); return accept; } reject }
+    }
+    TouchArea { clicked => { root.close(); } }
+    Rectangle {
+        width: min(parent.width - 80px, 760px);
+        height: col.preferred-height;
+        y: (parent.height - self.height) / 2 + (1 - root.shown) * 40px;
+        opacity: root.shown;
+        border-radius: 36px;
+        background: Theme.surface-container-high;
+        TouchArea { }
+        col := VerticalLayout {
+            padding: 28px;
+            spacing: 14px;
+            HorizontalLayout {
+                spacing: 14px;
+                Headline { text: Names.button(root.button); font-size: 26px; horizontal-stretch: 1; }
+                IconButton { icon: Icons.close; tooltip: @tr("Close"); clicked => { root.close(); } }
+            }
+            for section in [
+                { title: @tr("Mouse"), ids: ["left", "right", "middle", "back", "forward", "scroll-up", "scroll-down", "scroll-left", "scroll-right"] },
+                { title: @tr("DPI and polling"), ids: ["dpi-cycle", "dpi-up", "dpi-down", "polling-cycle"] },
+                { title: @tr("Media"), ids: ["play-pause", "previous-track", "next-track", "volume-down", "volume-up", "mute"] },
+                { title: @tr("Keys"), ids: ["copy", "cut", "paste", "undo", "redo", "enter", "escape", "super-space", "disabled"] },
+            ]: VerticalLayout {
+                spacing: 8px;
+                Label { text: section.title; font-size: 13px; font-weight: 700; color: Theme.on-surface-variant; }
+                for r in ceil(section.ids.length / 5): HorizontalLayout {
+                    spacing: 6px;
+                    for c in 5: Rectangle {
+                        property <int> k: r * 5 + c;
+                        property <string> id: k < section.ids.length ? section.ids[k] : "";
+                        property <bool> on: id == root.current;
+                        visible: id != "";
+                        horizontal-stretch: 1;
+                        preferred-width: 0px;
+                        height: 42px;
+                        border-radius: on || ta.pressed ? 21px : 12px;
+                        background: on ? Theme.primary : ta.has-hover ? Theme.secondary-container : Theme.surface-container-highest;
+                        animate border-radius { duration: Motion.fast; easing: Springs.spatial; }
+                        animate background { duration: Motion.effect; }
+                        accessible-role: AccessibleRole.button;
+                        accessible-label: Names.action(id);
+                        accessible-action-default => { root.chosen(id); }
+                        Text {
+                            width: parent.width - 12px;
+                            horizontal-alignment: center;
+                            overflow: elide;
+                            text: id != "" ? Names.action(id) : "";
+                            font-size: 13px;
+                            font-weight: 600;
+                            color: on ? Theme.on-primary : Theme.on-surface;
+                        }
+                        ta := TouchArea { mouse-cursor: pointer; clicked => { root.chosen(id); } }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component SettingsPage inherits Page {
+    title: @tr("Settings");
+    HorizontalLayout {
+        spacing: 14px;
+        Card {
+            horizontal-stretch: 1;
+            preferred-width: 0px;
+            VerticalLayout {
+                padding: 20px;
+                spacing: 16px;
+                CardTitle { icon: Icons.language; points: 9; title: @tr("Language"); }
+                Group {
+                    name: @tr("Language");
+                    options: [@tr("System"), "English", "Polski"];
+                    selected: App.language;
+                    picked(i) => { App.set-language(i); }
+                }
+            }
+        }
+        Card {
+            horizontal-stretch: 1;
+            preferred-width: 0px;
+            VerticalLayout {
+                padding: 20px;
+                spacing: 16px;
+                CardTitle { icon: Icons.dark-mode; points: 5; title: @tr("Brightness"); }
+                Group {
+                    name: @tr("Brightness");
+                    options: [@tr("System"), @tr("Light"), @tr("Dark")];
+                    selected: App.brightness;
+                    picked(i) => { App.set-brightness(i); }
+                }
+            }
+        }
+    }
+    Card {
+        VerticalLayout {
+            padding: 20px;
+            spacing: 16px;
+            CardTitle { icon: Icons.palette; points: 12; title: @tr("Colour"); note: @tr("The first one follows your Omarchy theme"); }
+            HorizontalLayout {
+                alignment: start;
+                spacing: 12px;
+                for seed[i] in App.seeds: Rectangle {
+                    property <bool> on: i == App.color;
+                    width: 56px;
+                    height: 56px;
+                    accessible-role: radio-button;
+                    accessible-label: i == 0 ? @tr("System") : @tr("Colour {}", i);
+                    accessible-checked: on;
+                    accessible-action-default => { App.set-color(i); }
+                    Badge {
+                        size: 56px;
+                        points: 8;
+                        depth: parent.on ? 0.1 : 0;
+                        animate depth { duration: Motion.slow; easing: Springs.spatial; }
+                        fill: seed;
+                        ink: white;
+                        icon: parent.on ? Icons.check : i == 0 ? Icons.palette : @image-url("");
+                    }
+                    TouchArea { mouse-cursor: pointer; clicked => { App.set-color(i); } }
+                }
+            }
+        }
+    }
+    SwitchRow {
+        icon: Icons.notifications;
+        title: @tr("Low battery notifications");
+        note: @tr("At 20% and again at 10%");
+        checked: App.notifications;
+        toggled(on) => { App.set-notifications(on); }
+    }
+    Card {
+        HorizontalLayout {
+            padding: 20px;
+            spacing: 18px;
+            VerticalLayout { alignment: center; Image { source: Icons.app; width: 72px; height: 72px; } }
+            VerticalLayout {
+                alignment: center;
+                spacing: 3px;
+                horizontal-stretch: 1;
+                Label { text: "Gryzoń " + App.version; font-size: 19px; font-weight: 800; }
+                Label { text: App.model + " · " + App.sensor; color: Theme.on-surface-variant; }
+                Label {
+                    text: App.receiver != "" ? @tr("Mouse firmware {0}, receiver {1}", App.firmware, App.receiver) : @tr("Mouse firmware {}", App.firmware);
+                    color: Theme.on-surface-variant;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Button { icon: Icons.link; text: "GitHub"; clicked => { App.open-website(); } }
+            }
+        }
+    }
+}
+
+// Shown until the first settings arrive.
+export component WaitingPage inherits Rectangle {
+    property <float> t: 0;
+    Timer {
+        interval: 33ms;
+        running: !Motion.reduce && App.connection != Connection.denied;
+        triggered => { root.t = mod(root.t + 0.0055, 1); }
+    }
+    VerticalLayout {
+        alignment: center;
+        spacing: 14px;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 200px;
+                height: 200px;
+                Path {
+                    width: 100%; height: 100%;
+                    viewbox-width: 200; viewbox-height: 200;
+                    commands: Shapes.cookie(root.t < 0.5 ? 5 : 9, 0.09 * abs(sin(root.t * 720deg)), root.t);
+                    fill: Theme.primary-container;
+                }
+                Image {
+                    source: App.connection == Connection.denied ? Icons.lock : App.connection == Connection.asleep ? Icons.bedtime : Icons.mouse;
+                    width: 72px;
+                    height: 72px;
+                    colorize: Theme.on-primary-container;
+                }
+            }
+        }
+        Headline {
+            horizontal-alignment: center;
+            text: App.connection == Connection.denied ? @tr("No permission")
+                : App.connection == Connection.asleep ? @tr("Move your mouse")
+                : @tr("Plug in the receiver");
+        }
+        Label {
+            horizontal-alignment: center;
+            font-size: 15px;
+            color: Theme.on-surface-variant;
+            text: App.connection == Connection.denied ? @tr("Install the udev rule from the README, then plug the receiver in again.")
+                : App.connection == Connection.asleep && App.percent >= 0 ? @tr("It is asleep. The battery was at {}% last time.", App.percent)
+                : App.connection == Connection.asleep ? @tr("It is asleep to save battery.")
+                : @tr("Gryzoń looks for ATK and VXE mice.");
+        }
+    }
+}

@@ -1,0 +1,81 @@
+import { Palette } from "std-widgets.slint";
+import "fonts/RobotoFlex.ttf";
+import { Theme, Motion, Springs, Icons } from "theme.slint";
+import { NavItem, Snackbar, Shapes } from "parts.slint";
+import { App, Names, Stage, Connection, Message } from "state.slint";
+import { HomePage, DpiPage, SensorPage, ButtonsPage, SettingsPage, ActionPicker, WaitingPage } from "pages.slint";
+
+export { App, Theme, Motion, Shapes, Palette, Stage, Connection, Message }
+
+export component AppWindow inherits Window {
+    title: "Gryzoń";
+    icon: Icons.app;
+    background: Theme.surface;
+    default-font-family: "Roboto Flex";
+    default-font-size: 14px;
+    preferred-width: 1080px;
+    preferred-height: 710px;
+    min-width: 900px;
+    min-height: 560px;
+    in-out property <int> page;
+    in-out property <int> picking: -1;
+
+    HorizontalLayout {
+        VerticalLayout {
+            width: 104px;
+            padding-top: 26px;
+            padding-left: 8px;
+            padding-right: 8px;
+            spacing: 6px;
+            alignment: start;
+            Rectangle {
+                height: 76px;
+                Image { y: 0; source: Icons.app; width: 54px; height: 54px; }
+            }
+            for item[i] in [
+                { icon: Icons.home, label: @tr("Home") },
+                { icon: Icons.target, label: @tr("DPI") },
+                { icon: Icons.memory, label: @tr("Sensor") },
+                { icon: Icons.mouse, label: @tr("Buttons") },
+                { icon: Icons.settings, label: @tr("Settings") },
+            ]: NavItem {
+                icon: item.icon;
+                label: item.label;
+                selected: root.page == i;
+                clicked => { root.page = i; }
+            }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            property <bool> ready: App.connection == Connection.ready;
+            if !ready && root.page != 4: WaitingPage { }
+            if ready && root.page == 0: HomePage { }
+            if ready && root.page == 1: DpiPage { }
+            if ready && root.page == 2: SensorPage { }
+            if ready && root.page == 3: ButtonsPage { pick(i) => { root.picking = i; } }
+            if root.page == 4: SettingsPage { }
+        }
+    }
+    if root.picking >= 0: ActionPicker {
+        button: root.picking;
+        current: App.buttons[root.picking];
+        close => { root.picking = -1; }
+        chosen(id) => { App.set-button(root.picking, id); root.picking = -1; }
+    }
+    snack := Snackbar {
+        property <Message> kept;
+        property <Message> message: App.message;
+        changed message => { if self.message != Message.none { self.kept = self.message; } }
+        x: (parent.width - self.width) / 2;
+        y: parent.height - self.height - (self.shown ? 24px : 4px);
+        animate y { duration: Motion.normal; easing: Springs.spatial; }
+        shown: App.message != Message.none;
+        text: Names.message(self.kept);
+        dismiss => { App.message = Message.none; }
+    }
+    Timer {
+        interval: 5s;
+        running: App.message != Message.none;
+        triggered => { App.message = Message.none; }
+    }
+}

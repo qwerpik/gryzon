@@ -1,0 +1,127 @@
+export struct Stage {
+    label: string,
+    pos: float,
+}
+
+export enum Connection { searching, denied, asleep, ready }
+export enum Message { none, asleep, missing, denied, not-kept, no-left-click, failed, buttons-reset }
+
+export global App {
+    in property <Connection> connection: searching;
+    in property <bool> online;
+    in property <bool> charging;
+    in property <int> percent: -1;
+    in property <string> volts;
+    in property <string> estimate;
+    in property <string> model;
+    in property <string> sensor;
+    in property <string> firmware;
+    in property <string> receiver;
+    in property <string> version;
+
+    in property <[Stage]> stages;
+    in property <[string]> stage-labels;
+    in property <int> active-stage;
+    in property <[string]> polling-options;
+    in property <int> polling: -1;
+    in property <[string]> sleep-options;
+    in property <int> sleep: -1;
+    in property <[string]> debounce-options;
+    in property <int> debounce: -1;
+    in property <[string]> lift-options;
+    in property <int> lift: -1;
+    in property <int> sensor-mode: -1;
+    in property <bool> has-rotation;
+    in property <int> rotation;
+    // -1 when the mouse does not have it.
+    in property <int> motion-sync: -1;
+    in property <int> angle-snap: -1;
+    in property <int> ripple: -1;
+    in property <[string]> buttons;
+
+    // Battery history as "time,level" pairs, both 0 to 1.
+    in property <string> chart;
+    in property <string> chart-span;
+
+    in-out property <Message> message;
+
+    callback set-stage(int);
+    callback set-dpi(int, float);
+    callback nudge-dpi(int, int);
+    callback set-count(int);
+    pure callback dpi-text(float) -> string;
+    callback set-polling(int);
+    callback set-sleep(int);
+    callback set-debounce(int);
+    callback set-lift(int);
+    callback set-sensor-mode(int);
+    callback set-rotation(int);
+    callback set-motion-sync(bool);
+    callback set-angle-snap(bool);
+    callback set-ripple(bool);
+    callback set-button(int, string);
+    callback reset-buttons();
+
+    in property <int> language;
+    in property <int> brightness;
+    in property <int> color; // 0 follows the desktop
+    in property <[color]> seeds;
+    in property <bool> notifications;
+    callback set-language(int);
+    callback set-brightness(int);
+    callback set-color(int);
+    callback set-notifications(bool);
+    callback open-website();
+}
+
+export global Names {
+    public pure function button(i: int) -> string {
+        if i == 0 { return @tr("Left button"); }
+        if i == 1 { return @tr("Right button"); }
+        if i == 2 { return @tr("Wheel click"); }
+        if i == 3 { return @tr("Back side button"); }
+        if i == 4 { return @tr("Front side button"); }
+        return @tr("Button underneath");
+    }
+    public pure function action(id: string) -> string {
+        if id == "left" { return @tr("Left click"); }
+        if id == "right" { return @tr("Right click"); }
+        if id == "middle" { return @tr("Middle click"); }
+        if id == "back" { return @tr("Back"); }
+        if id == "forward" { return @tr("Forward"); }
+        if id == "dpi-cycle" { return @tr("Next DPI stage"); }
+        if id == "dpi-up" { return @tr("DPI up"); }
+        if id == "dpi-down" { return @tr("DPI down"); }
+        if id == "polling-cycle" { return @tr("Next polling rate"); }
+        if id == "scroll-up" { return @tr("Scroll up"); }
+        if id == "scroll-down" { return @tr("Scroll down"); }
+        if id == "scroll-left" { return @tr("Scroll left"); }
+        if id == "scroll-right" { return @tr("Scroll right"); }
+        if id == "play-pause" { return @tr("Play or pause"); }
+        if id == "next-track" { return @tr("Next track"); }
+        if id == "previous-track" { return @tr("Previous track"); }
+        if id == "volume-up" { return @tr("Volume up"); }
+        if id == "volume-down" { return @tr("Volume down"); }
+        if id == "mute" { return @tr("Mute"); }
+        if id == "copy" { return @tr("Copy"); }
+        if id == "cut" { return @tr("Cut"); }
+        if id == "paste" { return @tr("Paste"); }
+        if id == "undo" { return @tr("Undo"); }
+        if id == "redo" { return @tr("Redo"); }
+        if id == "enter" { return "Enter"; }
+        if id == "escape" { return "Escape"; }
+        if id == "super-space" { return @tr("Super + Space"); }
+        if id == "disabled" { return @tr("Does nothing"); }
+        return @tr("Set by another program");
+    }
+    public pure function message(m: Message) -> string {
+        if m == Message.asleep { return @tr("The mouse is asleep. Move it and try again."); }
+        if m == Message.missing { return @tr("The receiver was unplugged."); }
+        if m == Message.denied { return @tr("No permission to talk to the mouse."); }
+        if m == Message.not-kept { return @tr("The mouse did not keep that setting."); }
+        if m == Message.no-left-click { return @tr("Put left click on another button first."); }
+        if m == Message.buttons-reset { return @tr("Buttons are back to normal."); }
+        if m == Message.failed { return @tr("That did not work on this mouse."); }
+        return "";
+    }
+}

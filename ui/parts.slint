@@ -1,0 +1,514 @@
+import { Theme, Motion, Springs, Icons } from "theme.slint";
+
+// Path data comes from Rust; Slint has no trigonometry for a whole outline.
+export global Shapes {
+    // Circle arc from `from` to `to` (fractions of a turn), rippled by `wave`, in a 200x200 box.
+    pure callback ring(float, float, float, float) -> string;
+    // Soft-cornered star with `points` bumps of `depth`, turned by `turn`, in a 200x200 box.
+    pure callback cookie(int, float, float) -> string;
+    // `App.chart` as a line, or as the area below it, in a box 100 high and this wide.
+    pure callback chart(string, float, bool) -> string;
+}
+
+export component Label inherits Text {
+    color: Theme.on-surface;
+    font-size: Theme.body-size;
+}
+
+export component Headline inherits Text {
+    color: Theme.on-surface;
+    font-size: 32px;
+    font-weight: 800;
+}
+
+export component Card inherits Rectangle {
+    background: Theme.surface-container;
+    border-radius: 28px;
+}
+
+// Icon on a scalloped badge.
+export component Badge inherits Rectangle {
+    in property <image> icon;
+    in property <string> text;
+    in property <color> fill: Theme.secondary-container;
+    in property <color> ink: Theme.on-secondary-container;
+    in property <int> points: 8;
+    in property <float> depth: 0.08;
+    in property <float> turn;
+    in property <length> size: 44px;
+    width: size;
+    height: size;
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 200;
+        viewbox-height: 200;
+        commands: Shapes.cookie(root.points, root.depth, root.turn);
+        fill: root.fill;
+        stroke-width: 0;
+    }
+    if root.text == "": Image {
+        width: root.size * 0.5;
+        height: self.width;
+        source: root.icon;
+        colorize: root.ink;
+    }
+    if root.text != "": Text {
+        text: root.text;
+        color: root.ink;
+        font-size: root.size * 0.4;
+        font-weight: 800;
+    }
+}
+
+export component CardTitle inherits HorizontalLayout {
+    in property <image> icon;
+    in property <string> title;
+    in property <string> note;
+    in property <int> points: 8;
+    spacing: 14px;
+    VerticalLayout {
+        alignment: center;
+        Badge { icon: root.icon; points: root.points; }
+    }
+    VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+        spacing: 1px;
+        Label { text: root.title; font-size: 17px; font-weight: 700; overflow: elide; }
+        if root.note != "": Label {
+            text: root.note;
+            font-size: Theme.label-size;
+            color: Theme.on-surface-variant;
+            wrap: word-wrap;
+        }
+    }
+    @children
+}
+
+export component IconButton inherits Rectangle {
+    in property <image> icon;
+    in property <length> size: 40px;
+    in property <string> tooltip;
+    in property <bool> enabled: true;
+    in property <color> fill: Theme.secondary-container;
+    in property <color> tint: Theme.on-secondary-container;
+    callback clicked();
+    width: size;
+    height: size;
+    border-radius: ta.pressed ? size * 0.25 : size / 2;
+    background: fill;
+    opacity: enabled ? 1 : 0.38;
+    animate border-radius { duration: Motion.fast; easing: Springs.spatial; }
+    accessible-role: button;
+    accessible-label: tooltip;
+    accessible-enabled: enabled;
+    accessible-action-default => { clicked(); }
+    Rectangle {
+        border-radius: parent.border-radius;
+        background: tint;
+        opacity: ta.pressed ? 0.16 : ta.has-hover ? 0.08 : 0;
+        animate opacity { duration: Motion.effect; }
+    }
+    Image {
+        source: icon;
+        width: size * 0.5;
+        height: self.width;
+        colorize: tint;
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component Button inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> primary;
+    callback clicked();
+    height: 44px;
+    min-width: row.preferred-width;
+    border-radius: ta.pressed ? 12px : 22px;
+    background: primary ? Theme.primary : Theme.secondary-container;
+    animate border-radius { duration: Motion.fast; easing: Springs.spatial; }
+    accessible-role: button;
+    accessible-label: text;
+    accessible-action-default => { clicked(); }
+    property <color> ink: primary ? Theme.on-primary : Theme.on-secondary-container;
+    Rectangle {
+        border-radius: parent.border-radius;
+        background: ink;
+        opacity: ta.pressed ? 0.12 : ta.has-hover ? 0.08 : 0;
+    }
+    row := HorizontalLayout {
+        padding-left: 20px;
+        padding-right: 24px;
+        spacing: 10px;
+        alignment: center;
+        VerticalLayout {
+            alignment: center;
+            Image { source: icon; width: 20px; height: 20px; colorize: ink; }
+        }
+        Label { text: root.text; color: ink; font-weight: 700; vertical-alignment: center; }
+    }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+// Expressive connected button group: the chosen segment turns into a full pill.
+export component Group inherits HorizontalLayout {
+    in property <[string]> options;
+    in property <int> selected: -1;
+    in property <length> size: 52px;
+    in property <string> name;
+    callback picked(int);
+    height: size;
+    spacing: 3px;
+    accessible-role: list;
+    accessible-label: name;
+    for option[i] in options: seg := Rectangle {
+        property <bool> on: i == root.selected;
+        property <bool> first: i == 0;
+        property <bool> last: i == root.options.length - 1;
+        property <length> full: root.size / 2;
+        property <length> inner: on ? full : ta.pressed ? 4px : 10px;
+        horizontal-stretch: 1;
+        min-width: txt.preferred-width + 20px;
+        preferred-width: txt.preferred-width + (on ? 44px : 24px);
+        animate preferred-width, inner { duration: Motion.normal; easing: Springs.spatial-soft; }
+        border-top-left-radius: first ? full : inner;
+        border-bottom-left-radius: first ? full : inner;
+        border-top-right-radius: last ? full : inner;
+        border-bottom-right-radius: last ? full : inner;
+        background: on ? Theme.primary : Theme.surface-container-highest;
+        animate background { duration: Motion.effect; }
+        accessible-role: button;
+        accessible-label: option;
+        accessible-checkable: true;
+        accessible-checked: on;
+        accessible-action-default => { root.picked(i); }
+        Rectangle {
+            border-top-left-radius: parent.border-top-left-radius;
+            border-bottom-left-radius: parent.border-bottom-left-radius;
+            border-top-right-radius: parent.border-top-right-radius;
+            border-bottom-right-radius: parent.border-bottom-right-radius;
+            background: on ? Theme.on-primary : Theme.on-surface;
+            opacity: ta.pressed ? 0.12 : ta.has-hover ? 0.07 : 0;
+            animate opacity { duration: Motion.effect; }
+        }
+        txt := Text {
+            text: option;
+            color: on ? Theme.on-primary : Theme.on-surface-variant;
+            font-size: 14px;
+            font-weight: on ? 800 : 600;
+        }
+        ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { if !on { root.picked(i); } }
+        }
+    }
+}
+
+export component Switch inherits Rectangle {
+    in property <bool> checked;
+    in property <string> name;
+    callback toggled(bool);
+    width: 56px;
+    height: 34px;
+    border-radius: 17px;
+    border-width: checked ? 0px : 2px;
+    border-color: Theme.outline;
+    background: checked ? Theme.primary : Theme.surface-container-highest;
+    animate background { duration: Motion.effect; }
+    accessible-role: switch;
+    accessible-label: name;
+    accessible-checked: checked;
+    accessible-action-default => { toggled(!checked); }
+    Rectangle {
+        property <length> d: ta.pressed ? 30px : checked ? 26px : 18px;
+        width: d;
+        height: d;
+        border-radius: d / 2;
+        x: checked ? parent.width - d - 4px : (parent.height - d) / 2;
+        background: checked ? Theme.on-primary : Theme.outline;
+        animate x, d { duration: Motion.normal; easing: Springs.spatial; }
+        if root.checked: Image { source: Icons.check; width: 16px; height: 16px; colorize: Theme.primary; }
+    }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { root.toggled(!root.checked); } }
+}
+
+export component SwitchRow inherits Card {
+    in property <image> icon;
+    in property <string> title;
+    in property <string> note;
+    in property <bool> checked;
+    callback toggled(bool);
+    background: ta.has-hover ? Theme.surface-container-high : Theme.surface-container;
+    animate background { duration: Motion.effect; }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { root.toggled(!root.checked); } }
+    HorizontalLayout {
+        padding: 20px;
+        CardTitle {
+            icon: root.icon;
+            title: root.title;
+            note: root.note;
+            VerticalLayout {
+                alignment: center;
+                Switch { name: root.title; checked: root.checked; toggled(on) => { root.toggled(on); } }
+            }
+        }
+    }
+}
+
+// Expressive slider: a thick track that parts around a thin handle.
+export component Slider inherits Rectangle {
+    in property <float> value; // 0 to 1
+    in property <int> stops; // discrete positions, 0 for none
+    in property <bool> centered; // fill from the middle
+    in property <bool> strong: true;
+    in property <color> track: Theme.secondary-container;
+    in property <string> name;
+    in property <string> text;
+    out property <bool> dragging: ta.pressed;
+    out property <float> shown: ta.pressed ? drag : value;
+    callback released(float);
+    callback step(int);
+    property <float> drag;
+    property <length> handle: 8px + (self.width - 16px) * shown;
+    property <length> gap: ta.pressed ? 5px : 8px;
+    animate gap { duration: Motion.fast; easing: Springs.spatial; }
+    property <length> from: centered ? self.width / 2 : 0px;
+    height: 48px;
+    min-width: 120px;
+    accessible-role: slider;
+    accessible-label: name;
+    accessible-value: text;
+    accessible-action-increment => { step(1); }
+    accessible-action-decrement => { step(-1); }
+
+    function at(x: length) -> float {
+        return clamp((x - 8px) / (self.width - 16px), 0, 1);
+    }
+    function snap(v: float) -> float {
+        return stops > 1 ? round(v * (stops - 1)) / (stops - 1) : v;
+    }
+
+    Rectangle { // left of the handle
+        x: 0;
+        width: max(0px, root.handle - root.gap);
+        height: 32px;
+        border-top-left-radius: 12px;
+        border-bottom-left-radius: 12px;
+        border-top-right-radius: 3px;
+        border-bottom-right-radius: 3px;
+        background: root.centered ? root.track : root.strong ? Theme.primary : Theme.secondary;
+        animate background { duration: Motion.effect; }
+    }
+    Rectangle { // right of the handle
+        x: root.handle + root.gap;
+        width: max(0px, root.width - self.x);
+        height: 32px;
+        border-top-left-radius: 3px;
+        border-bottom-left-radius: 3px;
+        border-top-right-radius: 12px;
+        border-bottom-right-radius: 12px;
+        background: root.track;
+    }
+    if root.centered && abs((root.handle - root.width / 2) / 1px) > root.gap / 1px: Rectangle {
+        x: min(root.handle + root.gap, root.width / 2);
+        width: max(root.handle - root.gap, root.width / 2) - self.x;
+        height: 32px;
+        background: Theme.primary;
+    }
+    for i in root.stops > 1 && root.stops < 40 ? root.stops : 0: Rectangle {
+        property <length> cx: 8px + (root.width - 16px) * i / (root.stops - 1);
+        x: cx - 2px;
+        width: 4px;
+        height: 4px;
+        border-radius: 2px;
+        visible: abs((cx - root.handle) / 1px) > 10;
+        background: cx < root.handle && !root.centered ? Theme.on-primary : Theme.on-secondary-container;
+        opacity: 0.7;
+    }
+    Rectangle {
+        x: root.handle - self.width / 2;
+        width: ta.pressed ? 3px : 5px;
+        height: 46px;
+        border-radius: self.width / 2;
+        background: fs.has-focus ? Theme.tertiary : Theme.primary;
+        animate width { duration: Motion.fast; easing: Springs.spatial; }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        changed pressed => { if self.pressed { fs.focus(); root.drag = root.snap(root.at(self.mouse-x)); } }
+        moved => { if self.pressed { root.drag = root.snap(root.at(self.mouse-x)); } }
+        clicked => { root.released(root.drag); }
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.up && e.button == PointerEventButton.left && !self.has-hover {
+                root.released(root.drag);
+            }
+        }
+    }
+    fs := FocusScope {
+        width: 0px;
+        height: 0px;
+        key-pressed(e) => {
+            if e.text == Key.LeftArrow || e.text == Key.DownArrow { root.step(-1); return accept; }
+            if e.text == Key.RightArrow || e.text == Key.UpArrow { root.step(1); return accept; }
+            reject
+        }
+    }
+}
+
+export component NavItem inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <bool> selected;
+    callback clicked();
+    height: 64px;
+    width: 88px;
+    accessible-role: tab;
+    accessible-label: label;
+    accessible-item-selected: selected;
+    accessible-action-default => { clicked(); }
+    Rectangle {
+        y: 4px;
+        width: selected ? 60px : ta.has-hover ? 44px : 24px;
+        height: 34px;
+        border-radius: 17px;
+        background: selected ? Theme.secondary-container : Theme.on-surface;
+        opacity: selected ? 1 : ta.has-hover ? 0.08 : 0;
+        animate width { duration: Motion.normal; easing: Springs.spatial; }
+        animate opacity, background { duration: Motion.effect; }
+    }
+    Image {
+        source: icon;
+        width: 24px;
+        height: 24px;
+        y: 9px;
+        colorize: selected ? Theme.on-secondary-container : Theme.on-surface-variant;
+    }
+    Text {
+        y: 43px;
+        width: parent.width;
+        horizontal-alignment: center;
+        text: label;
+        font-size: 12px;
+        font-weight: selected ? 800 : 600;
+        color: selected ? Theme.on-surface : Theme.on-surface-variant;
+    }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component Snackbar inherits Rectangle {
+    in property <string> text;
+    in property <bool> shown;
+    callback dismiss();
+    height: 52px;
+    width: t.preferred-width + 76px;
+    border-radius: 18px;
+    background: Theme.inverse-surface;
+    visible: self.opacity > 0;
+    opacity: shown ? 1 : 0;
+    animate opacity { duration: Motion.effect; }
+    t := Text {
+        x: 22px;
+        text: root.text;
+        color: Theme.inverse-on-surface;
+        font-size: 14px;
+        font-weight: 600;
+    }
+    IconButton {
+        x: parent.width - self.width - 6px;
+        icon: Icons.close;
+        fill: transparent;
+        tint: Theme.inverse-on-surface;
+        clicked => { root.dismiss(); }
+    }
+}
+
+component Piece inherits Path {
+    in property <bool> on;
+    in property <color> base;
+    in property <color> glow;
+    width: 100%;
+    height: 100%;
+    viewbox-width: 200;
+    viewbox-height: 340;
+    fill: on ? glow : base;
+    stroke-width: 1.5px;
+    animate fill { duration: Motion.effect; }
+}
+
+// The mouse from above. `highlight`: 0 left, 1 right, 2 wheel, 3 back, 4 forward, 5 underneath.
+export component MouseArt inherits Rectangle {
+    in property <int> highlight: -1;
+    in property <bool> numbers;
+    in property <color> body: Theme.surface-container-highest;
+    in property <color> part: Theme.surface-bright;
+    in property <color> line: Theme.outline-variant;
+    in property <color> glow: Theme.primary;
+    property <length> u: self.width / 200;
+    height: self.width * 1.7;
+
+    Piece { // back
+        base: line; glow: glow; on: highlight == 3; stroke: line;
+        commands: "M30 172 L25 174 C20 176 19 180 19 186 L20 204 C20 210 23 213 28 213 L34 213 L34 172 Z";
+    }
+    Piece { // forward
+        base: line; glow: glow; on: highlight == 4; stroke: line;
+        commands: "M28 124 L24 125 C19 126 17 130 17 136 L18 156 C18 162 21 166 26 166 L32 166 L32 124 Z";
+    }
+    Piece {
+        base: body; glow: glow; stroke: line;
+        commands: "M100 8 C152 8 173 42 175 98 C176 140 168 166 170 206 C173 272 150 332 100 332 C50 332 27 272 30 206 C32 166 24 140 25 98 C27 42 48 8 100 8 Z";
+    }
+    Piece {
+        base: part; glow: glow; on: highlight == 0; stroke: line;
+        commands: "M95 12 C52 14 32 46 30 98 C29 120 31 136 32 150 C52 160 74 164 95 164 Z";
+    }
+    Piece {
+        base: part; glow: glow; on: highlight == 1; stroke: line;
+        commands: "M105 12 C148 14 168 46 170 98 C171 120 169 136 168 150 C148 160 126 164 105 164 Z";
+    }
+    Rectangle {
+        x: 86 * u; y: 46 * u; width: 28 * u; height: 68 * u;
+        border-radius: 14 * u;
+        background: body;
+    }
+    Rectangle {
+        x: 91 * u; y: 54 * u; width: 18 * u; height: 52 * u;
+        border-radius: 9 * u;
+        background: highlight == 2 ? glow : line;
+        animate background { duration: Motion.effect; }
+        for i in 4: Rectangle {
+            y: (10 + i * 10) * u; width: 10 * u; height: 2 * u;
+            background: body;
+        }
+    }
+    Rectangle { // it sits underneath, so only its outline shows
+        x: 86 * u; y: 236 * u; width: 28 * u; height: 28 * u;
+        border-radius: self.width / 2;
+        border-width: 2px;
+        border-color: highlight == 5 ? glow : line;
+        background: highlight == 5 ? glow : transparent;
+        animate background, border-color { duration: Motion.effect; }
+    }
+    if numbers: Rectangle {
+        for p[i] in [{x: 60, y: 118}, {x: 140, y: 118}, {x: 100, y: 34}, {x: 48, y: 193}, {x: 46, y: 160}, {x: 100, y: 286}]: Rectangle {
+            x: p.x * u - self.width / 2;
+            y: p.y * u - self.height / 2;
+            width: 26px;
+            height: 26px;
+            border-radius: 13px;
+            background: root.highlight == i ? Theme.on-primary : Theme.tertiary-container;
+            Text {
+                text: i + 1;
+                font-size: 13px;
+                font-weight: 800;
+                color: root.highlight == i ? Theme.primary : Theme.on-tertiary-container;
+            }
+        }
+    }
+}

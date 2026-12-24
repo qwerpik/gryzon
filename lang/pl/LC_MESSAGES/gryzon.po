@@ -1,0 +1,339 @@
+msgid ""
+msgstr ""
+"Language: pl\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+msgid "Home"
+msgstr "Start"
+
+msgid "DPI"
+msgstr "DPI"
+
+msgid "Sensor"
+msgstr "Sensor"
+
+msgid "Buttons"
+msgstr "Przyciski"
+
+msgid "Settings"
+msgstr "Ustawienia"
+
+msgid "Left button"
+msgstr "Lewy przycisk"
+
+msgid "Right button"
+msgstr "Prawy przycisk"
+
+msgid "Wheel click"
+msgstr "Kliknięcie rolki"
+
+msgid "Back side button"
+msgstr "Tylny boczny"
+
+msgid "Front side button"
+msgstr "Przedni boczny"
+
+msgid "Button underneath"
+msgstr "Przycisk pod spodem"
+
+msgid "Left click"
+msgstr "Lewy klik"
+
+msgid "Right click"
+msgstr "Prawy klik"
+
+msgid "Middle click"
+msgstr "Środkowy klik"
+
+msgid "Back"
+msgstr "Wstecz"
+
+msgid "Forward"
+msgstr "Dalej"
+
+msgid "Next DPI stage"
+msgstr "Następne DPI"
+
+msgid "DPI up"
+msgstr "DPI w górę"
+
+msgid "DPI down"
+msgstr "DPI w dół"
+
+msgid "Next polling rate"
+msgstr "Następna częstotliwość"
+
+msgid "Scroll up"
+msgstr "Przewiń w górę"
+
+msgid "Scroll down"
+msgstr "Przewiń w dół"
+
+msgid "Scroll left"
+msgstr "Przewiń w lewo"
+
+msgid "Scroll right"
+msgstr "Przewiń w prawo"
+
+msgid "Play or pause"
+msgstr "Odtwórz / pauza"
+
+msgid "Next track"
+msgstr "Następny utwór"
+
+msgid "Previous track"
+msgstr "Poprzedni utwór"
+
+msgid "Volume up"
+msgstr "Głośniej"
+
+msgid "Volume down"
+msgstr "Ciszej"
+
+msgid "Mute"
+msgstr "Wycisz"
+
+msgid "Copy"
+msgstr "Kopiuj"
+
+msgid "Cut"
+msgstr "Wytnij"
+
+msgid "Paste"
+msgstr "Wklej"
+
+msgid "Undo"
+msgstr "Cofnij"
+
+msgid "Redo"
+msgstr "Ponów"
+
+msgid "Super + Space"
+msgstr "Super + spacja"
+
+msgid "Does nothing"
+msgstr "Nic nie robi"
+
+msgid "Set by another program"
+msgstr "Ustawione innym programem"
+
+msgid "The mouse is asleep. Move it and try again."
+msgstr "Myszka śpi. Rusz nią i spróbuj jeszcze raz."
+
+msgid "The receiver was unplugged."
+msgstr "Odbiornik został odłączony."
+
+msgid "No permission to talk to the mouse."
+msgstr "Brak uprawnień do myszki."
+
+msgid "The mouse did not keep that setting."
+msgstr "Myszka nie zapisała tego ustawienia."
+
+msgid "Put left click on another button first."
+msgstr "Najpierw ustaw lewy klik na innym przycisku."
+
+msgid "Buttons are back to normal."
+msgstr "Przyciski działają znowu jak fabrycznie."
+
+msgid "That did not work on this mouse."
+msgstr "Ta myszka tego nie przyjęła."
+
+msgid "Charging"
+msgstr "Ładuje się"
+
+msgid "About {} left at your pace"
+msgstr "Przy Twoim tempie zostało około {}"
+
+msgid "Learning how fast your battery drains"
+msgstr "Sprawdzam, jak szybko schodzi bateria"
+
+msgid "Plugged in"
+msgstr "Podłączona"
+
+msgid "Awake"
+msgstr "Działa"
+
+msgid "Asleep"
+msgstr "Śpi"
+
+msgid "How far the pointer goes"
+msgstr "Jak daleko leci kursor"
+
+msgid "Polling rate"
+msgstr "Częstotliwość raportowania"
+
+msgid "Reports per second. More uses more battery"
+msgstr "Raporty na sekundę. Więcej zużywa więcej baterii"
+
+msgid "Sleep after"
+msgstr "Uśpij po"
+
+msgid "The mouse switches off on its own to save battery"
+msgstr "Myszka sama się wyłącza i oszczędza baterię"
+
+msgid "Battery so far"
+msgstr "Historia baterii"
+
+msgid "Last {}"
+msgstr "Ostatnie {}"
+
+msgid "The chart fills in as you use the mouse"
+msgstr "Wykres pojawi się, gdy poużywasz myszki"
+
+msgid "This sensor stores DPI in a way Gryzoń cannot read yet."
+msgstr "Ten sensor zapisuje DPI w sposób, którego Gryzoń jeszcze nie umie odczytać."
+
+msgid "Number of stages"
+msgstr "Liczba poziomów"
+
+msgid "The DPI button steps through them"
+msgstr "Przycisk DPI przełącza je po kolei"
+
+msgid "Remove a stage"
+msgstr "Usuń poziom"
+
+msgid "Add a stage"
+msgstr "Dodaj poziom"
+
+msgid "Use stage {}"
+msgstr "Użyj poziomu {}"
+
+msgid "Lower"
+msgstr "Mniej"
+
+msgid "Stage {}"
+msgstr "Poziom {}"
+
+msgid "Higher"
+msgstr "Więcej"
+
+msgid "Basic"
+msgstr "Podstawowy"
+
+msgid "Longest battery life"
+msgstr "Najdłuższa praca na baterii"
+
+msgid "Competitive"
+msgstr "Turniejowy"
+
+msgid "Faster scanning, shorter battery life"
+msgstr "Szybsze skanowanie, krótsza praca na baterii"
+
+msgid "Maximum"
+msgstr "Maksymalny"
+
+msgid "Fastest scanning, drains the battery several times faster"
+msgstr "Najszybsze skanowanie, bateria schodzi kilka razy szybciej"
+
+msgid "Lift-off distance"
+msgstr "Wysokość odrywania"
+
+msgid "Tracking stops above this height"
+msgstr "Powyżej tej wysokości kursor stoi"
+
+msgid "Rotation"
+msgstr "Obrót"
+
+msgid "Evens out a hand held at an angle"
+msgstr "Wyrównuje rękę trzymaną pod kątem"
+
+msgid "Debounce"
+msgstr "Filtr podwójnych kliknięć"
+
+msgid "Raise it if one click sometimes counts as two"
+msgstr "Zwiększ, jeśli jedno kliknięcie czasem liczy się jako dwa"
+
+msgid "Motion sync"
+msgstr "Synchronizacja ruchu"
+
+msgid "Lines sensor readings up with USB reports for steadier tracking"
+msgstr "Zgrywa odczyty sensora z raportami USB, ruch jest równiejszy"
+
+msgid "Ripple control"
+msgstr "Wygładzanie drgań"
+
+msgid "Smooths jitter at high DPI and adds a little delay"
+msgstr "Usuwa drżenie przy wysokim DPI, dodaje trochę opóźnienia"
+
+msgid "Angle snapping"
+msgstr "Prostowanie linii"
+
+msgid "Pulls nearly straight lines straight. Usually off for games"
+msgstr "Prawie proste linie robi prostymi. W grach zwykle wyłączone"
+
+msgid "Back to normal"
+msgstr "Przywróć fabryczne"
+
+msgid "Close"
+msgstr "Zamknij"
+
+msgid "Mouse"
+msgstr "Myszka"
+
+msgid "DPI and polling"
+msgstr "DPI i raportowanie"
+
+msgid "Media"
+msgstr "Multimedia"
+
+msgid "Keys"
+msgstr "Klawisze"
+
+msgid "Language"
+msgstr "Język"
+
+msgid "System"
+msgstr "Systemowy"
+
+msgid "Brightness"
+msgstr "Jasność"
+
+msgid "Light"
+msgstr "Jasny"
+
+msgid "Dark"
+msgstr "Ciemny"
+
+msgid "Colour"
+msgstr "Kolor"
+
+msgid "The first one follows your Omarchy theme"
+msgstr "Pierwszy idzie za motywem Omarchy"
+
+msgid "Colour {}"
+msgstr "Kolor {}"
+
+msgid "Low battery notifications"
+msgstr "Powiadomienia o słabej baterii"
+
+msgid "At 20% and again at 10%"
+msgstr "Przy 20% i jeszcze raz przy 10%"
+
+msgid "Mouse firmware {0}, receiver {1}"
+msgstr "Oprogramowanie myszki {0}, odbiornika {1}"
+
+msgid "Mouse firmware {}"
+msgstr "Oprogramowanie myszki {}"
+
+msgid "No permission"
+msgstr "Brak uprawnień"
+
+msgid "Move your mouse"
+msgstr "Rusz myszką"
+
+msgid "Plug in the receiver"
+msgstr "Podłącz odbiornik"
+
+msgid "Install the udev rule from the README, then plug the receiver in again."
+msgstr "Zainstaluj regułę udev z README i podłącz odbiornik jeszcze raz."
+
+msgid "It is asleep. The battery was at {}% last time."
+msgstr "Teraz śpi. Ostatnio miała {}% baterii."
+
+msgid "It is asleep to save battery."
+msgstr "Teraz śpi i oszczędza baterię."
+
+msgid "Gryzoń looks for ATK and VXE mice."
+msgstr "Gryzoń szuka myszek ATK i VXE."

@@ -1,0 +1,17 @@
+{
+  "level": "Bateria myszki: %1%",
+  "unknown": "Rusz myszką, żeby odczytać baterię",
+  "charging": "Ładuje się",
+  "awake": "Działa",
+  "asleep": "Śpi, to ostatni znany poziom",
+  "asleep.short": "Śpi",
+  "days": { "one": "Został około %1 dzień", "few": "Zostały około %1 dni", "many": "Zostało około %1 dni", "other": "Zostało około %1 dnia" },
+  "hours": { "one": "Została około %1 godzina", "few": "Zostały około %1 godziny", "many": "Zostało około %1 godzin", "other": "Zostało około %1 godziny" },
+  "learning": "Sprawdzam, jak szybko schodzi",
+  "dpi": "DPI",
+  "polling": "Częstotliwość raportowania: %1 Hz",
+  "open": "Wszystkie ustawienia",
+  "hint": "Kliknij po szczegóły, prawym otworzysz ustawienia",
+  "denied": "Brak uprawnień do myszki. Zainstaluj regułę udev z README Gryzonia.",
+  "failed": "Rusz myszką i spróbuj jeszcze raz."
+}

@@ -1,0 +1,17 @@
+{
+  "level": "Mouse battery: %1%",
+  "unknown": "Move the mouse to read its battery",
+  "charging": "Charging",
+  "awake": "Awake",
+  "asleep": "Asleep, last level shown",
+  "asleep.short": "Asleep",
+  "days": { "one": "About %1 day left", "other": "About %1 days left" },
+  "hours": { "one": "About %1 hour left", "other": "About %1 hours left" },
+  "learning": "Learning how fast it drains",
+  "dpi": "DPI",
+  "polling": "Polling rate: %1 Hz",
+  "open": "All settings",
+  "hint": "Click for details, right click for settings",
+  "denied": "No permission for the mouse. Install the udev rule from the Gryzoń README.",
+  "failed": "Move the mouse and try again."
+}

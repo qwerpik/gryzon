@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Gryzoń
+GenericName=Mouse settings
+GenericName[pl]=Ustawienia myszki
+Comment=Settings and battery level for ATK and VXE mice
+Comment[pl]=Ustawienia i poziom baterii myszek ATK i VXE
+Exec=gryzon
+Icon=io.github.qwerpik.gryzon
+Terminal=false
+Categories=Settings;HardwareSettings;
+Keywords=mouse;battery;dpi;atk;vxe;myszka;bateria;
+StartupWMClass=io.github.qwerpik.gryzon

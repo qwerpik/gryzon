@@ -1,0 +1,4 @@
+# Lets the person at the computer configure ATK and VXE mice without root.
+# The number has to stay below 73, where systemd turns "uaccess" into permissions.
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", TAG+="uaccess"

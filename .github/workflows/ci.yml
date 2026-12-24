@@ -1,0 +1,54 @@
+name: CI
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libxkbcommon-dev libwayland-dev libfontconfig1-dev pkg-config desktop-file-utils shellcheck
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --features snapshot --locked -- -D warnings
+      - run: cargo test --features snapshot --locked
+      - run: cargo run --features snapshot --locked -- snapshot shots
+      - run: desktop-file-validate packaging/*.desktop && shellcheck install.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: shots
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: check
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libxkbcommon-dev libwayland-dev libfontconfig1-dev pkg-config
+      - run: cargo build --release --locked
+      - name: Pack
+        run: |
+          dir="gryzon-${GITHUB_REF_NAME#v}-linux-x86_64"
+          mkdir "$dir"
+          cp -r target/release/gryzon install.sh packaging omarchy-plugin README.md LICENSE NOTICE "$dir"
+          tar czf "$dir.tar.gz" "$dir"
+          sha256sum "$dir.tar.gz" > "$dir.tar.gz.sha256"
+      - run: gh release create "$GITHUB_REF_NAME" gryzon-*.tar.gz gryzon-*.sha256 --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
