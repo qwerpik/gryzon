@@ -18,7 +18,7 @@ const ONLINE_EVERY: Duration = Duration::from_secs(4);
 const BATTERY_EVERY: Duration = Duration::from_secs(300);
 const LOOK_EVERY: Duration = Duration::from_secs(3);
 const FOLLOW_EVERY: Duration = Duration::from_secs(2);
-const LEVELS: [u8; 2] = [20, 10];
+const LEVELS: [u8; 3] = [30, 20, 10];
 
 /// Prints states and notices when nobody reads them any more.
 struct Out {
@@ -238,7 +238,7 @@ fn warning(warned: &mut Option<u8>, percent: u8, charging: bool) -> Option<u8> {
 }
 
 fn notify(lang: Lang, model: &str, percent: u8, level: u8) {
-    let urgency = if level == LEVELS[1] {
+    let urgency = if level == LEVELS[2] {
         "critical"
     } else {
         "normal"
@@ -251,8 +251,8 @@ fn notify(lang: Lang, model: &str, percent: u8, level: u8) {
             urgency,
             "--",
         ])
-        .arg(lang.low_battery(percent))
-        .arg(model)
+        .arg(lang.charge_me())
+        .arg(lang.battery_left(model, percent))
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn();
@@ -268,12 +268,12 @@ mod tests {
     #[test]
     fn each_level_is_announced_once_per_charge() {
         let mut w = None;
-        let levels = [30, 21, 20, 19, 20, 11, 10, 9, 3];
+        let levels = [40, 31, 30, 29, 30, 21, 20, 19, 20, 11, 10, 9, 3];
         let said: Vec<_> = levels
             .iter()
             .filter_map(|p| warning(&mut w, *p, false))
             .collect();
-        assert_eq!(said, [20, 10]);
+        assert_eq!(said, [30, 20, 10]);
         assert_eq!(warning(&mut w, 9, true), None);
         assert_eq!(warning(&mut w, 9, false), Some(10));
         // The gauge wavering around the level does not repeat it.

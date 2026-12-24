@@ -757,7 +757,7 @@ export component SettingsPage inherits Page {
     SwitchRow {
         icon: Icons.notifications;
         title: @tr("Low battery notifications");
-        note: @tr("At 20% and again at 10%");
+        note: @tr("A reminder to charge at 30%, 20% and 10%");
         checked: App.notifications;
         toggled(on) => { App.set-notifications(on); }
     }

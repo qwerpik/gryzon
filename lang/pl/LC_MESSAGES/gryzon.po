@@ -308,8 +308,8 @@ msgstr "Kolor {}"
 msgid "Low battery notifications"
 msgstr "Powiadomienia o słabej baterii"
 
-msgid "At 20% and again at 10%"
-msgstr "Przy 20% i jeszcze raz przy 10%"
+msgid "A reminder to charge at 30%, 20% and 10%"
+msgstr "Przypomnę o ładowaniu przy 30%, 20% i 10%"
 
 msgid "Mouse firmware {0}, receiver {1}"
 msgstr "Oprogramowanie myszki {0}, odbiornika {1}"

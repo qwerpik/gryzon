@@ -35,10 +35,17 @@ impl Lang {
         }
     }
 
-    pub fn low_battery(self, percent: u8) -> String {
+    pub fn charge_me(self) -> &'static str {
         match self {
-            Lang::En => format!("Mouse battery at {percent}%"),
-            Lang::Pl => format!("Bateria myszki: {percent}%"),
+            Lang::En => "Charge your mouse",
+            Lang::Pl => "Podładuj myszkę",
+        }
+    }
+
+    pub fn battery_left(self, model: &str, percent: u8) -> String {
+        match self {
+            Lang::En => format!("{model} has {percent}% left"),
+            Lang::Pl => format!("{model} ma jeszcze {percent}% baterii"),
         }
     }
 
