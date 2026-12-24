@@ -415,11 +415,14 @@ impl<L: Link> Mouse<L> {
             Change::Sleep(s) if proto::SLEEP_SECONDS.contains(s) => {
                 let tens = (s / 10) as u8;
                 self.set_pair(addr::SLEEP, tens)?;
-                // The sensor has a sleep timer of its own that ATK HUB keeps equal.
-                match self.set_pair(addr::SENSOR_SLEEP, tens) {
-                    Err(Error::Rejected(_)) => Ok(()),
-                    r => r,
+                // The sensor has a sleep timer of its own. Unless it is switched to this time,
+                // the pointer stops sooner than the mouse sleeps.
+                let raw = self.read::<4>(addr::SENSOR_SLEEP)?;
+                if unpair(&raw).is_none() || unpair(&raw[2..]).is_none() {
+                    return Ok(());
                 }
+                let ([a, b], [c, d]) = (pair(1), pair(tens));
+                self.write(addr::SENSOR_SLEEP, &[a, b, c, d])
             }
             Change::Sleep(_) => bad("sleep must be 30, 60, 120, 180, 300, 1200, 1500 or 1800 s"),
             Change::SensorMode(m) if *m < 3 => self.set_pair(addr::SENSOR_MODE, *m),
@@ -627,7 +630,7 @@ pub mod tests {
             (Change::LiftOff(7), vec![(0x0A, vec![1, 0x54])]),
             (
                 Change::Sleep(120),
-                vec![(0xAD, vec![12, 0x49]), (0xB7, vec![12, 0x49])],
+                vec![(0xAD, vec![12, 0x49]), (0xB5, vec![1, 0x54, 12, 0x49])],
             ),
             (Change::SensorMode(1), vec![(0xB9, vec![1, 0x54])]),
             (

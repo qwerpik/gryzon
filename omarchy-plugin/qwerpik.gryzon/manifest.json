@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "qwerpik.gryzon",
   "name": "Gryzoń",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "author": "qwerpik",
   "description": "Battery level and DPI of an ATK or VXE wireless mouse",
   "kinds": ["bar-widget"],

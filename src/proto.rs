@@ -37,7 +37,8 @@ pub mod addr {
     pub const SLEEP: u16 = 0xAD;
     pub const ANGLE_SNAP: u16 = 0xAF;
     pub const RIPPLE: u16 = 0xB1;
-    pub const SENSOR_SLEEP: u16 = 0xB7;
+    /// Whether the sensor uses the time below or one of its own, then that time.
+    pub const SENSOR_SLEEP: u16 = 0xB5;
     pub const SENSOR_MODE: u16 = 0xB9;
     pub const ROTATION: u16 = 0xBD;
     pub const SHORTCUTS: u16 = 0x100;
