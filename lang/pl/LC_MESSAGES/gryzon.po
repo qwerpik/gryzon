@@ -337,3 +337,9 @@ msgstr "Teraz śpi i oszczędza baterię."
 
 msgid "Gryzoń looks for ATK and VXE mice."
 msgstr "Gryzoń szuka myszek ATK i VXE."
+
+msgid "Even during Do Not Disturb"
+msgstr "Także w trybie „nie przeszkadzać”"
+
+msgid "Only for the mouse. Everything else stays quiet"
+msgstr "Tylko dla myszki. Reszta zostaje wyciszona"

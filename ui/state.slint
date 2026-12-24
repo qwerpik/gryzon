@@ -67,10 +67,12 @@ export global App {
     in property <int> color; // 0 follows the desktop
     in property <[color]> seeds;
     in property <bool> notifications;
+    in property <bool> through-quiet;
     callback set-language(int);
     callback set-brightness(int);
     callback set-color(int);
     callback set-notifications(bool);
+    callback set-through-quiet(bool);
     callback open-website();
 }
 

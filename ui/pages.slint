@@ -761,6 +761,13 @@ export component SettingsPage inherits Page {
         checked: App.notifications;
         toggled(on) => { App.set-notifications(on); }
     }
+    if App.notifications: SwitchRow {
+        icon: Icons.do-not-disturb;
+        title: @tr("Even during Do Not Disturb");
+        note: @tr("Only for the mouse. Everything else stays quiet");
+        checked: App.through-quiet;
+        toggled(on) => { App.set-through-quiet(on); }
+    }
     Card {
         HorizontalLayout {
             padding: 20px;

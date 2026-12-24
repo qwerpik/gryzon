@@ -50,6 +50,8 @@ pub struct Config {
     /// "auto" follows the Omarchy theme; otherwise "#rrggbb".
     pub color: String,
     pub notifications: bool,
+    /// Show them during Do Not Disturb and over fullscreen windows too.
+    pub through_quiet: bool,
 }
 
 impl Default for Config {
@@ -59,6 +61,7 @@ impl Default for Config {
             brightness: "auto".into(),
             color: "auto".into(),
             notifications: true,
+            through_quiet: false,
         }
     }
 }

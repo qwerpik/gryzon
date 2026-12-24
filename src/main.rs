@@ -61,6 +61,8 @@ enum Command {
     Button { button: String, action: String },
     /// List what a button can do
     Actions,
+    /// Show the low battery notification now, as an example
+    Notify,
     /// Print a line of JSON whenever something changes (for bars)
     Watch,
     /// Draw the window into PNG files without opening it
@@ -204,6 +206,12 @@ fn run(command: Command) -> Result<()> {
             for a in proto::ACTIONS {
                 println!("{}", a.id);
             }
+            Ok(())
+        }
+        Command::Notify => {
+            let last = store::Live::load();
+            let percent = last.percent.context("the mouse has not been read yet")?;
+            watch::example(&last.model, percent);
             Ok(())
         }
         Command::Watch => Ok(watch::run()?),

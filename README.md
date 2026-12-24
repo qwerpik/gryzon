@@ -13,7 +13,7 @@ Settings and battery level for ATK and VXE wireless mice on Linux. It is a nativ
 - Shows the battery level, the voltage and a chart of the last 30 days. After a few percent it works out how many days you have left at your own pace.
 - Changes DPI (up to 8 stages, as high as the sensor goes), polling rate up to 8000 Hz, lift-off distance, debounce, sleep timer, sensor mode, rotation, motion sync, ripple control and angle snapping.
 - Gives the buttons other jobs: clicks, scrolling, DPI, media keys, and shortcuts such as copy and paste. They are stored in the mouse, so they work on any computer. It refuses to leave you without a left click.
-- Reminds you to charge at 30%, 20% and 10%.
+- Reminds you to charge at 30%, 20% and 10%, and during Do Not Disturb too if you turn that on.
 - Follows your Omarchy theme while it runs, light or dark, in English or Polish.
 
 | | |

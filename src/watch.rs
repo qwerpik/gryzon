@@ -218,7 +218,11 @@ fn take(live: &mut Live, state: &State, history: &mut History) {
     if let Some(level) = warning(&mut live.warned, b.percent, b.charging) {
         let config = Config::load();
         if config.notifications {
-            notify(Lang::new(&config.language), &live.model, b.percent, level);
+            let lang = Lang::new(&config.language);
+            let through = config.through_quiet;
+            if let Some(mut c) = notify(lang, &live.model, b.percent, level, through) {
+                std::thread::spawn(move || c.wait());
+            }
         }
     }
 }
@@ -237,28 +241,63 @@ fn warning(warned: &mut Option<u8>, percent: u8, charging: bool) -> Option<u8> {
     Some(level)
 }
 
-fn notify(lang: Lang, model: &str, percent: u8, level: u8) {
-    let urgency = if level == LEVELS[2] {
-        "critical"
-    } else {
-        "normal"
-    };
-    let child = Command::new("notify-send")
-        .args([
-            "--app-name=Gryzoń",
-            "--icon=io.github.qwerpik.gryzon",
+/// Show the current level the way a low battery would be shown.
+pub fn example(model: &str, percent: u8) {
+    let config = Config::load();
+    let lang = Lang::new(&config.language);
+    if let Some(mut child) = notify(lang, model, percent, LEVELS[0], config.through_quiet) {
+        child.wait().ok();
+    }
+}
+
+/// Runs the first of the commands that is installed.
+fn notify(
+    lang: Lang,
+    model: &str,
+    percent: u8,
+    level: u8,
+    through_quiet: bool,
+) -> Option<std::process::Child> {
+    const ICON: &str = "io.github.qwerpik.gryzon";
+    let last = level == LEVELS[2];
+    let plain = |app: &str, urgency: &str| {
+        let mut c = Command::new("notify-send");
+        c.args([
+            "--app-name",
+            app,
+            "--icon",
+            ICON,
             "--urgency",
             urgency,
             "--",
-        ])
-        .arg(lang.charge_me())
-        .arg(lang.battery_left(model, percent))
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn();
-    if let Ok(mut c) = child {
-        std::thread::spawn(move || c.wait());
+        ]);
+        c
+    };
+    let mut commands = Vec::new();
+    if through_quiet {
+        // Omarchy lets its own notifications through, other desktops the critical ones.
+        let mut c = Command::new("omarchy-notification-send");
+        c.args([
+            "--icon",
+            ICON,
+            "--urgency",
+            if last { "critical" } else { "normal" },
+        ]);
+        c.args(["--expire-time", "15000"]);
+        commands.push(c);
+        commands.push(plain("Gryzoń", "critical"));
+    } else {
+        commands.push(plain("Gryzoń", if last { "critical" } else { "normal" }));
     }
+    commands.into_iter().find_map(|mut c| {
+        c.arg(lang.charge_me())
+            .arg(lang.battery_left(model, percent));
+        c.stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .ok()
+    })
 }
 
 #[cfg(test)]

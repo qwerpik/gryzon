@@ -458,6 +458,7 @@ impl View {
                 .map_or(0, |i| i as i32 + 1),
         );
         g.set_notifications(self.config.notifications);
+        g.set_through_quiet(self.config.through_quiet);
     }
 
     fn save(&mut self, change: impl FnOnce(&mut Config)) {
@@ -599,6 +600,7 @@ fn connect(app: &AppWindow) {
         });
     });
     g.on_set_notifications(|on| with_view(|v| v.save(|c| c.notifications = on)));
+    g.on_set_through_quiet(|on| with_view(|v| v.save(|c| c.through_quiet = on)));
     g.on_open_website(|| {
         let child = Command::new("xdg-open")
             .arg(WEBSITE)
